@@ -1,0 +1,11 @@
+.gradle/
+.idea/
+local.properties
+**/build/
+app/src/main/assets/nodeapp/node_modules/
+app/src/main/jniLibs/
+app/src/main/cpp/node-include/
+*.jks
+*.keystore
+auth_info/
+session/
