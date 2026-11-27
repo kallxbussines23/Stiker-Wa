@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import pino from "pino";
-import { makeWASocket, useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason, proto, generateWAMessage, prepareWAMessageMedia } from "@whiskeysockets/baileys";
+import { makeWASocket, useMultiFileAuthState, DisconnectReason, proto, generateWAMessage, prepareWAMessageMedia, Browsers } from "@whiskeysockets/baileys";
 import { installSoundStickerCodec, registerPendingSoundSticker } from "./lib/sound-wire.mjs";
 import { injectSoundExif } from "./lib/webp-exif.mjs";
 
@@ -22,15 +22,22 @@ function attach(s,save,authState){
  s.ev.on("connection.update",u=>{
   if(u.connection==="open"){state="CONNECTED";lastError="";pairCode="";}
   if(u.connection==="connecting")state="CONNECTING";
-  if(u.connection==="close"){const code=u.lastDisconnect?.error?.output?.statusCode;state=code===DisconnectReason.loggedOut?"LOGGED_OUT":"RECONNECTING";if(code===DisconnectReason.loggedOut)lastError="Perangkat tertaut dicabut; pairing ulang diperlukan.";else{clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>connect().catch(e=>lastError=e.message),3000);}}
+  if(u.connection==="close"){
+   const err=u.lastDisconnect?.error;
+   const code=err?.output?.statusCode;
+   state=code===DisconnectReason.loggedOut?"LOGGED_OUT":"RECONNECTING";
+   lastError=code===DisconnectReason.loggedOut?"Perangkat tertaut dicabut; pairing ulang diperlukan.":(err?.message||"Koneksi WhatsApp terputus");
+   if(code!==DisconnectReason.loggedOut){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(()=>connect().catch(e=>{lastError=e.message;state="ERROR";}),3000);}
+  }
  });
 }
 async function connect(){
  if(connecting)return;connecting=true;
  try{
   fs.mkdirSync(dataRoot,{recursive:true});const a=await useMultiFileAuthState(authDir);registered=Boolean(a.state.creds.registered);
-  let version;try{version=(await fetchLatestBaileysVersion()).version;}catch{}
-  sock=makeWASocket({auth:a.state,version,logger,printQRInTerminal:false,browser:["Kall Sticker Audio","Chrome","1.0.0"],syncFullHistory:true,markOnlineOnConnect:false});
+  // Keep WhiskeySockets' stock WhatsApp Web protocol version and browser identity.
+  // Its default browser is Browsers.macOS('Chrome'); use the same identity for pairing.
+  sock=makeWASocket({auth:a.state,logger,printQRInTerminal:false,browser:Browsers.macOS("Chrome"),syncFullHistory:true,markOnlineOnConnect:false});
   attach(sock,a.saveCreds,a.state);state=registered?"CONNECTING":"PAIRING_REQUIRED";
  }finally{connecting=false;}
 }
