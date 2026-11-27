@@ -94,11 +94,13 @@ class MainActivity : Activity() {
         val target=jid.text.toString().trim()
         if(!target.endsWith("@s.whatsapp.net")&&!target.endsWith("@g.us")){toast("JID belum valid");return}
         if(sound&&audio==null){toast("Pilih audio terpisah untuk Sound Sticker");return}
+        status.text="Mengonversi media…"
         api{
-            val body=JSONObject().put("jid",target).put("webpPath",f.absolutePath).put("sound",sound).put("animated",f.extension.lowercase() in listOf("mp4","mov","webm","mkv","3gp"))
-            if(audio!=null)body.put("audioPath",audio!!.absolutePath)
+            val converted=MediaProcessor.convert(f,audio,sound,File(cacheDir,"processed").apply{mkdirs()})
+            val body=JSONObject().put("jid",target).put("webpPath",converted.webp.absolutePath).put("sound",sound).put("animated",converted.animated)
+            converted.audio?.let{body.put("audioPath",it.absolutePath)}
             val r=LocalApi.post("/send",body)
-            runOnUiThread{status.text="Terkirim: "+r.optString("messageId");toast("Permintaan kirim selesai")}
+            runOnUiThread{status.text="Terkirim: "+r.optString("messageId");toast(if(sound)"Sound Sticker terkirim" else "Sticker terkirim")}
         }
     }
     override fun onDestroy(){io.shutdown();super.onDestroy()}
