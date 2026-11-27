@@ -11,7 +11,7 @@ android {
   versionName = "0.3.0"
   ndk { abiFilters += listOf("arm64-v8a") }
   buildConfigField("String", "STICKER_AUTHORITY", "\"com.kallx.stickeraudio.stickerprovider\"")
-  externalNativeBuild { cmake { cppFlags += "-std=c++17" } }
+  externalNativeBuild { cmake { cppFlags += "-std=c++20" } }
  }
  buildFeatures { buildConfig = true }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
